@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stillhour: the 3D hourglass study timer</title>
+<meta name="claude:search" content="Stillhour is a dark, cinematic study website with a real-time 3D hourglass whose sand level is the live focus timer, scroll-driven camera motion, an exam countdown that works out study sessions and hours, and an FAQ. Also called 3D pomodoro timer, WebGL study timer, exam countdown.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070A18;--ink:#EDEFF8;--mut:#9AA3C7;--line:rgba(255,255,255,.12);--sand:#FFB547;--blue:#5B7CFF;
+--disp:"Unbounded","Arial Black",sans-serif;--body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.06rem/1.65 var(--body);overflow-x:hidden}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main,header,footer{position:relative;z-index:1}
+:focus-visible{outline:3px solid var(--sand);outline-offset:3px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.in{max-width:1180px;margin:0 auto;padding:0 clamp(1.1rem,4vw,2.5rem)}
+h1,h2,h3{font-family:var(--disp);font-weight:700;line-height:1.05;letter-spacing:-.03em;margin:0}
+nav{display:flex;justify-content:space-between;align-items:center;padding:1.3rem 0}
+.logo{font:700 1.15rem var(--disp);text-decoration:none}
+nav ul{display:flex;gap:2rem;list-style:none;margin:0;padding:0}
+nav a{text-decoration:none;color:var(--mut)}nav a:hover{color:var(--ink)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:.45rem 1.1rem;text-decoration:none;backdrop-filter:blur(10px);background:rgba(255,255,255,.05)}
+.hero{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:2rem;padding-bottom:4rem}
+.hero h1{font-size:clamp(2.4rem,6vw,5rem);max-width:11ch}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}.w>span{display:inline-block}
+.lead{color:var(--mut);font-size:1.2rem;max-width:36ch;margin:1.5rem 0 2rem}
+.card{width:min(100%,430px);border:1px solid var(--line);border-radius:22px;padding:1.4rem;background:rgba(10,14,32,.55);backdrop-filter:blur(18px);justify-self:start}
+.digits{font:700 clamp(3.4rem,9vw,5rem)/1 var(--disp);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--sand)}
+.state{color:var(--mut);font-size:.95rem;margin:.3rem 0 1rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:1rem}
+.seg button{background:none;border:0;border-radius:999px;padding:.3rem 1rem;color:var(--mut)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.go{background:var(--sand);color:#1a1100;border:0;border-radius:999px;font:700 1rem var(--disp);padding:.8rem 2rem}
+.go:hover{filter:brightness(1.1)}
+.gh,.chip,.card input[type=number]{background:transparent;border:1px solid var(--line);border-radius:999px;padding:.55rem 1.1rem}
+.chip{padding:.3rem .9rem}.chip[aria-pressed="true"]{border-color:var(--sand);color:var(--sand)}
+.card input[type=number]{width:5.5rem;padding:.3rem .8rem}
+.hint{color:var(--mut);font-size:.88rem;margin:1rem 0 0}
+.strip{border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:1rem 0;background:rgba(7,10,24,.6);backdrop-filter:blur(8px)}
+.strip div{display:inline-block;font:500 1.6rem var(--disp);color:var(--mut);animation:mq 28s linear infinite}
+.strip span{color:var(--sand);margin:0 1.5rem}
+@keyframes mq{to{transform:translateX(-50%)}}
+section.s{padding:clamp(4rem,10vw,8rem) 0}
+.sh{max-width:36rem;margin-bottom:3rem}.sh h2{font-size:clamp(1.8rem,4vw,3rem)}.sh p{color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+.col{border:1px solid var(--line);border-radius:20px;padding:1.6rem;background:rgba(10,14,32,.6);backdrop-filter:blur(14px)}
+.col b{font:700 2.6rem var(--disp);color:var(--blue)}.col h3{font-size:1.2rem;margin:.6rem 0}.col p{color:var(--mut);margin:0}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:2rem;border:1px solid var(--line);border-radius:26px;padding:clamp(1.4rem,4vw,3rem);background:rgba(10,14,32,.65);backdrop-filter:blur(18px)}
+.fields{display:grid;gap:1rem}.fields label{display:grid;gap:.3rem;color:var(--mut)}
+.fields input[type=text],.fields input[type=date]{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;color:var(--ink)}
+.fields input[type=range]{accent-color:var(--sand);width:100%}
+.big{font:700 clamp(4rem,11vw,7rem)/.95 var(--disp);letter-spacing:-.04em;color:var(--sand)}
+.big small{font-size:.26em;color:var(--ink);margin-left:.4rem;letter-spacing:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+.stats dt{color:var(--mut);font-size:.9rem}.stats dd{margin:0;font:700 1.9rem var(--disp)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;list-style:none;margin:0;padding:0}
+.steps li{border-top:2px solid var(--sand);padding-top:1rem}.steps h3{font-size:1.15rem;margin:.4rem 0}.steps p{color:var(--mut);margin:0}
+details{border-bottom:1px solid var(--line);padding:1.2rem 0}details:first-of-type{border-top:1px solid var(--line)}
+summary{font:500 1.1rem var(--disp);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--sand)}details[open] summary::after{content:"−"}
+details p{color:var(--mut);margin:.8rem 0 0;max-width:60ch}
+footer{padding:5rem 0 4rem;text-align:center;border-top:1px solid var(--line);background:rgba(7,10,24,.7);backdrop-filter:blur(10px)}
+footer h2{font-size:clamp(1.8rem,5vw,3.6rem);margin-bottom:1.6rem}
+footer p{color:var(--mut)}
+@media(max-width:860px){.hero,.panel,.cols,.steps{grid-template-columns:1fr}nav ul{display:none}.hero{padding-top:1rem}#gl{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.strip div{animation:none}}
+#gl{opacity:0;transition:opacity 1.4s ease}#gl.ready{opacity:1}
+body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
+body::after{content:"";position:fixed;inset:0;z-index:7;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+header.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(7,10,24,.5);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+header.nav nav{padding:.9rem 0}
+#bar{position:fixed;top:0;left:0;right:0;height:2px;background:var(--sand);transform:scaleX(0);transform-origin:left;z-index:8}
+.eyebrow{font:500 .8rem var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--sand);margin:0 0 1.2rem}
+@media(max-width:860px){#gl.ready{opacity:.55}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="nav"><div class="in">
+ <nav aria-label="Main"><a class="logo" href="#top">Stillhour</a>
+  <ul><li><a href="#features">Features</a></li><li><a href="#exam">Exam countdown</a></li><li><a href="#how">How it works</a></li><li><a href="#faq">FAQ</a></li></ul>
+  <a class="pill" href="#exam">Set your exam</a></nav></div>
+</header>
+<main id="top">
+ <div class="in hero">
+  <div>
+   <p class="eyebrow rv">Focus timer · Exam planner</p>
+   <h1 id="h1">Time you can watch run out.</h1>
+   <p class="lead rv">A focus timer built around a live 3D hourglass. Start a session and watch the sand fall.</p>
+  </div>
+  <div class="card rv" role="group" aria-label="Timer">
+   <div class="seg"><button id="mf" aria-pressed="true">Focus</button><button id="mb" aria-pressed="false">Break</button></div>
+   <div class="digits" id="digits" role="timer">25:00</div>
+   <div class="state" id="state">Ready to focus</div>
+   <div class="row"><button class="go" id="go">Start</button><button class="gh" id="reset">Reset</button></div>
+   <div class="row" style="margin-top:1rem">
+    <button class="chip" data-f="25" data-b="5" aria-pressed="true">25 / 5</button><button class="chip" data-f="50" data-b="10" aria-pressed="false">50 / 10</button><button class="chip" data-f="90" data-b="15" aria-pressed="false">90 / 15</button>
+    <input id="custom" type="number" min="1" max="240" placeholder="min" aria-label="Custom focus minutes">
+   </div>
+   <p class="hint">Press Space to start or pause. Move your mouse to tilt the hourglass.</p>
+  </div>
+ </div>
+ <div class="strip" aria-hidden="true"><div>FOCUS<span>✦</span>REST<span>✦</span>REVIEW<span>✦</span>REPEAT<span>✦</span>FOCUS<span>✦</span>REST<span>✦</span>REVIEW<span>✦</span>REPEAT<span>✦</span></div></div>
+
+ <section class="s" id="features"><div class="in">
+  <div class="sh rv"><h2>Study with something to look at.</h2><p>No account and no setup. The timer, the hourglass and your exam countdown live on one page.</p></div>
+  <div class="cols">
+   <div class="col rv"><b>01</b><h3>A timer you can see</h3><p>The sand level in the 3D hourglass is your real time left. When it empties, the session is over.</p></div>
+   <div class="col rv"><b>02</b><h3>Exam study budget</h3><p>Enter your exam date and sessions per day. Stillhour counts the sessions and hours you have left.</p></div>
+   <div class="col rv"><b>03</b><h3>Private by design</h3><p>Your exam date and session count stay in this browser. Nothing is sent anywhere.</p></div>
+  </div>
+ </div></section>
+
+ <section class="s" id="exam"><div class="in">
+  <div class="sh rv"><h2>How much study time is left?</h2></div>
+  <div class="panel rv">
+   <div class="fields">
+    <label>Exam name<input id="ename" type="text" maxlength="40" placeholder="Calculus final"></label>
+    <label>Exam date<input id="edate" type="date"></label>
+    <label>Sessions per day: <output id="pdv">3</output><input id="perday" type="range" min="1" max="10" value="3"></label>
+   </div>
+   <div aria-live="polite">
+    <div class="big" id="days">–</div><p id="elabel" style="color:var(--mut);margin:.5rem 0 0">Enter a date to see your countdown.</p>
+    <dl class="stats"><div><dt>Focus sessions</dt><dd id="ns">–</dd></div><div><dt>Study hours</dt><dd id="nh">–</dd></div></dl>
+   </div>
+  </div>
+ </div></section>
+
+ <section class="s" id="how"><div class="in">
+  <div class="sh rv"><h2>One session, three steps.</h2></div>
+  <ol class="steps">
+   <li class="rv"><h3>Choose a length</h3><p>Pick a preset or type your own minutes.</p></li>
+   <li class="rv"><h3>Work on one task</h3><p>Press Start. The sand falls and the tab title shows the time left.</p></li>
+   <li class="rv"><h3>Take the break</h3><p>A sound marks the end. Stand up, then start the next one.</p></li>
+  </ol>
+ </div></section>
+
+ <section class="s" id="faq"><div class="in">
+  <div class="sh rv"><h2>Questions</h2></div>
+  <details class="rv"><summary>Does it keep time in a background tab?</summary><p>Yes. The timer compares against the clock, so it stays accurate. Keep the tab open until the session ends.</p></details>
+  <details class="rv"><summary>Why is the hourglass sometimes flat?</summary><p>If your device can’t run WebGL, the 3D scene is hidden and everything else keeps working.</p></details>
+  <details class="rv"><summary>Where is my data stored?</summary><p>On this device only, in your browser. Clearing browser data removes it.</p></details>
+ </div></section>
+</main>
+<footer><div class="in"><h2 class="rv">Your next session starts now.</h2><a class="pill rv" href="#top" id="again">Back to the timer</a><p style="margin-top:2.5rem">Stillhour · a quiet place to count down to the work that matters.</p></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var S={g:function(k){try{return localStorage.getItem(k)}catch(e){return null}},s:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+var cfg={f:25,b:5},mode="focus",total=1500,left=1500,endAt=null,tick=null,N={x:1.7,rot:0,zoom:0},frac=1;
+var fmt=function(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+
+/* timer */
+function draw(){frac=total?left/total:0;$("digits").textContent=fmt(left);$("go").textContent=endAt?"Pause":(left<total?"Resume":"Start");document.title=(endAt?fmt(left)+" · ":"")+"Stillhour: the 3D hourglass study timer"}
+function setMode(m){stop();mode=m;total=left=(m==="focus"?cfg.f:cfg.b)*60;$("mf").setAttribute("aria-pressed",m==="focus");$("mb").setAttribute("aria-pressed",m==="break");$("state").textContent=m==="focus"?"Ready to focus":"Ready for a break";draw()}
+function stop(){clearInterval(tick);tick=null;endAt=null}
+function beep(){try{var c=new (window.AudioContext||window.webkitAudioContext)(),t=c.currentTime;[0,.25,.5].forEach(function(d){var o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.2);o.connect(g);g.connect(c.destination);o.start(t+d);o.stop(t+d+.22)})}catch(e){}}
+function run(){left=Math.max(0,Math.round((endAt-Date.now())/1000));draw();if(left<=0){var was=mode;stop();beep();setMode(was==="focus"?"break":"focus");$("state").textContent=was==="focus"?"Focus done. Take your break.":"Break over. Ready to focus"}}
+function toggle(){if(endAt){stop();$("state").textContent="Paused";draw();return}endAt=Date.now()+left*1000;tick=setInterval(run,250);$("state").textContent=mode==="focus"?"Focusing":"On break";draw()}
+$("go").onclick=toggle;$("reset").onclick=function(){setMode(mode)};$("mf").onclick=function(){setMode("focus")};$("mb").onclick=function(){setMode("break")};
+$("again").onclick=function(){setTimeout(function(){if(!endAt)toggle()},700)};
+document.addEventListener("keydown",function(e){if(e.code==="Space"&&!/INPUT|BUTTON|SUMMARY|TEXTAREA|A/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
+var chips=document.querySelectorAll(".chip");
+function mark(b){chips.forEach(function(x){x.setAttribute("aria-pressed",x===b)})}
+chips.forEach(function(b){b.onclick=function(){mark(b);$("custom").value="";cfg.f=+b.dataset.f;cfg.b=+b.dataset.b;setMode(mode);calc()}});
+$("custom").onchange=function(){var v=Math.min(240,parseInt(this.value,10)||0);if(!v)return;mark(null);cfg.f=v;cfg.b=Math.max(1,Math.round(v/5));setMode(mode);calc()};
+
+/* exam */
+var shown={d:0,s:0,h:0};
+function tween(id,to,key,dec){if(!window.gsap){$(id).textContent=to;return}gsap.to(shown,{[key]:to,duration:.8,ease:"power2.out",onUpdate:function(){$(id).textContent=dec?shown[key].toFixed(1):Math.round(shown[key])}})}
+function calc(){
+ var d=$("edate").value,n=$("ename").value.trim()||"your exam",p=+$("perday").value;$("pdv").textContent=p;
+ if(!d){$("days").textContent="–";$("ns").textContent="–";$("nh").textContent="–";$("elabel").textContent="Enter a date to see your countdown.";return}
+ var days=Math.ceil((new Date(d+"T08:00:00")-Date.now())/864e5);
+ if(days<=0){$("days").innerHTML="0<small>days</small>";$("ns").textContent="0";$("nh").textContent="0";$("elabel").textContent="The date for "+n+" has passed. Enter a new one.";return}
+ var ns=days*p,nh=Math.round(ns*cfg.f/60*10)/10;
+ $("days").innerHTML='<span id="dn">'+days+'</span><small>'+(days===1?"day":"days")+'</small>';
+ $("elabel").textContent="until "+n+", on "+new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+".";
+ tween("ns",ns,"s");tween("nh",nh,"h",1);
+ S.s("sh-exam",JSON.stringify({d:d,n:$("ename").value,p:p}));
+}
+try{var e=JSON.parse(S.g("sh-exam")||"null");if(e){$("edate").value=e.d||"";$("ename").value=e.n||"";$("perday").value=e.p||3}}catch(x){}
+["edate","ename","perday"].forEach(function(i){$(i).oninput=calc});
+calc();draw();
+
+/* motion */
+var rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(window.gsap&&window.ScrollTrigger&&!rm){
+ gsap.registerPlugin(ScrollTrigger);
+ var h=$("h1");h.innerHTML=h.textContent.split(" ").map(function(w){return'<span class="w"><span>'+w+'</span></span>'}).join(" ");
+ gsap.from("#h1 .w>span",{yPercent:110,duration:1.1,ease:"expo.out",stagger:.09,delay:.15});
+ gsap.utils.toArray(".rv").forEach(function(el){gsap.from(el,{y:50,opacity:0,duration:.9,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 90%"}})});
+ gsap.to("#bar",{scaleX:1,ease:"none",scrollTrigger:{start:0,end:"max",scrub:.3}});
+ var tl=gsap.timeline({scrollTrigger:{trigger:document.body,start:"top top",end:"bottom bottom",scrub:1.2}});
+ tl.to(N,{x:-1.8,rot:Math.PI*1.2,zoom:-.8,ease:"none",duration:1}).to(N,{x:1.8,rot:Math.PI*2.6,zoom:.3,ease:"none",duration:1}).to(N,{x:0,rot:Math.PI*4,zoom:-1.4,ease:"none",duration:1});
+}
+
+/* 3D */
+try{
+ var cv=$("gl"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ R.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
+ var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,100);
+ var cvs=function(w,h,fn){var c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);return c};
+ var glowT=new THREE.CanvasTexture(cvs(128,128,function(x,w,h){var r=x.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.35,"rgba(255,255,255,.25)");r.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=r;x.fillRect(0,0,w,h)}));
+ /* procedural photo studio used for reflections and refraction */
+ var env=new THREE.Scene();
+ var dm=new THREE.CanvasTexture(cvs(2,256,function(x){var r=x.createLinearGradient(0,0,0,256);r.addColorStop(0,"#223172");r.addColorStop(.5,"#0b1030");r.addColorStop(1,"#020309");x.fillStyle=r;x.fillRect(0,0,2,256)}));dm.colorSpace=THREE.SRGBColorSpace;
+ env.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,map:dm})));
+ [[14,5,-12,8,10,0xffffff,7],[4,16,14,0,3,0xffcf8a,6],[16,3,0,-9,8,0x6a86ff,3],[10,10,0,14,-8,0xffffff,2.5]].forEach(function(a){var m=new THREE.Mesh(new THREE.PlaneGeometry(a[0],a[1]),new THREE.MeshBasicMaterial({color:new THREE.Color(a[5]).multiplyScalar(a[6]),side:THREE.DoubleSide}));m.position.set(a[2],a[3],a[4]);m.lookAt(0,0,0);env.add(m)});
+ sc.environment=new THREE.PMREMGenerator(R).fromScene(env,.03).texture;
+ var key=new THREE.DirectionalLight(0xffe2b0,1.3);key.position.set(4,5,6);sc.add(key);
+ var g=new THREE.Group();sc.add(g);
+ var prof=function(f){var a=[];for(var i=0;i<=48;i++){var y=-1.5+3*i/48;a.push(new THREE.Vector2(f(Math.abs(y)/1.5),y))}return a};
+ var glassR=function(t){return .07+.8*Math.pow(Math.sin(t*Math.PI/2),.8)};
+ g.add(new THREE.Mesh(new THREE.LatheGeometry(prof(glassR),96),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.03,metalness:0,transmission:1,thickness:.4,ior:1.5,clearcoat:1,clearcoatRoughness:.03,attenuationColor:0xaec4ff,attenuationDistance:5,envMapIntensity:1.5,side:THREE.DoubleSide})));
+ var nz=new THREE.CanvasTexture(cvs(256,256,function(x,w,h){var d=x.createImageData(w,h);for(var i=0;i<d.data.length;i+=4){var v=150+Math.random()*105;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0)}));
+ nz.wrapS=nz.wrapT=THREE.RepeatWrapping;nz.repeat.set(10,5);nz.colorSpace=THREE.SRGBColorSpace;
+ var sandM=new THREE.MeshStandardMaterial({color:0xe8a23c,map:nz,bumpMap:nz,bumpScale:1.5,roughness:.92,envMapIntensity:.5});
+ var up=[new THREE.Vector2(0,0)];for(var i=0;i<=24;i++){var y=1.4*i/24;up.push(new THREE.Vector2(glassR(y/1.5)*.9,y))}up.push(new THREE.Vector2(0,1.32));
+ var top=new THREE.Mesh(new THREE.LatheGeometry(up,64),sandM);g.add(top);
+ var pile=[new THREE.Vector2(0,0)];for(var j=0;j<=24;j++){var hh=1.4*j/24;pile.push(new THREE.Vector2(.8*Math.pow(Math.max(0,1-hh/1.4),.55),hh))}pile.push(new THREE.Vector2(0,1.4));
+ var bot=new THREE.Mesh(new THREE.LatheGeometry(pile,64),sandM);bot.position.y=-1.45;g.add(bot);
+ var st=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1.5,8),sandM);st.position.y=-.7;g.add(st);
+ var gold=new THREE.MeshStandardMaterial({color:0xd4a24c,metalness:1,roughness:.22,envMapIntensity:1.7});
+ [-1,1].forEach(function(s){var c=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.14,96),gold);c.position.y=s*1.6;g.add(c);[0,.07].forEach(function(o){var t=new THREE.Mesh(new THREE.TorusGeometry(1.05,.04,20,96),gold);t.rotation.x=Math.PI/2;t.position.y=s*(1.6+(s>0?o:-o));g.add(t)})});
+ for(var k=0;k<3;k++){var a=k/3*Math.PI*2,p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,3.2,16),gold);p.position.set(Math.cos(a)*1.0,0,Math.sin(a)*1.0);g.add(p)}
+ var ring=new THREE.Group(),tm=new THREE.MeshBasicMaterial({color:0x5b7cff,transparent:true,opacity:.7});
+ for(var q=0;q<72;q++){var b=new THREE.Mesh(new THREE.BoxGeometry(q%6?.015:.04,q%6?.08:.16,.015),tm),aa=q/72*Math.PI*2;b.position.set(Math.cos(aa)*2.2,Math.sin(aa)*2.2,0);b.rotation.z=aa;ring.add(b)}
+ g.add(ring);
+ var add=function(c,o){return new THREE.SpriteMaterial({map:glowT,color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false})};
+ var halo=new THREE.Sprite(add(0x4a66ff,.5));halo.scale.set(10,10,1);halo.position.z=-2.5;g.add(halo);
+ var neck=new THREE.Sprite(add(0xffa83a,0));neck.scale.set(1.8,1.8,1);g.add(neck);
+ var NP=260,gp=new Float32Array(NP*3),gg=new THREE.BufferGeometry();
+ for(var m=0;m<NP;m++){gp[m*3]=(Math.random()-.5)*.08;gp[m*3+1]=-Math.random()*1.4;gp[m*3+2]=(Math.random()-.5)*.08}
+ gg.setAttribute("position",new THREE.BufferAttribute(gp,3));
+ g.add(new THREE.Points(gg,new THREE.PointsMaterial({color:0xffd27a,size:.035})));
+ var grains=g.children[g.children.length-1];
+ var NS=500,sp=new Float32Array(NS*3);for(var u=0;u<NS*3;u++)sp[u]=(Math.random()-.5)*26;
+ var sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.BufferAttribute(sp,3));
+ var dust=new THREE.Points(sg,new THREE.PointsMaterial({map:glowT,color:0x9fb2ff,size:.16,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));sc.add(dust);
+ var mx=0,my=0;addEventListener("pointermove",function(ev){mx=ev.clientX/innerWidth-.5;my=ev.clientY/innerHeight-.5});
+ function size(){var w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ size();addEventListener("resize",size);
+ var clk=new THREE.Clock(),cur=frac,first=true;
+ (function loop(){
+  var t=clk.getElapsedTime(),wide=innerWidth>860,run=!!endAt&&cur>.01;
+  cur+=(frac-cur)*.08;
+  top.scale.y=Math.max(.001,cur);bot.scale.y=Math.max(.001,1-cur);
+  st.visible=grains.visible=run;neck.material.opacity+=((run?.75:0)-neck.material.opacity)*.1;
+  var pa=gg.attributes.position;for(var n=0;n<NP;n++){var yy=pa.array[n*3+1]-.025;if(yy<-1.4)yy=0;pa.array[n*3+1]=yy}pa.needsUpdate=true;
+  g.position.x+=((wide?N.x:0)-g.position.x)*.08;g.position.y=Math.sin(t*.8)*.08+(wide?0:1.1);
+  g.rotation.y=N.rot+t*.15;g.rotation.x+=(my*.35-g.rotation.x)*.06;g.rotation.z+=(mx*.12-g.rotation.z)*.06;
+  ring.rotation.z=t*.1;ring.rotation.x=1.2+Math.sin(t*.3)*.1;
+  dust.rotation.y=t*.015+N.rot*.05;dust.position.y=Math.sin(t*.2)*.3;
+  cam.position.set(cam.position.x+((mx*.6)-cam.position.x)*.05,Math.sin(t*.5)*.05,9.5+N.zoom+(wide?0:2.2));
+  R.render(sc,cam);if(first){first=false;cv.classList.add("ready")}requestAnimationFrame(loop)})();
+}catch(err){var c=$("gl");if(c)c.style.display="none"}
+})();
+</script>
+</body>
+</html>
